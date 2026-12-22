@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:17
+    container_name: rescueflow-db
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: rescueflow
+      POSTGRES_USER: rescueflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    ports:
+      - "127.0.0.1:5435:5432"
+
+    volumes:
+      - rescueflow_pgdata:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rescueflow -d rescueflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  rescueflow_pgdata:
