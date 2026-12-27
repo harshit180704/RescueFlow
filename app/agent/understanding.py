@@ -117,6 +117,14 @@ def extract_address(text, existing=None, expected_field=None):
         if suffix:
             address["landmark"]=suffix.group(1).strip()
             remaining=remaining[:suffix.start()].strip(" ,.:;।")
+        elif expected_field != "line1":
+            parts=[part.strip() for part in remaining.split(",")]
+            if len(parts)>1 and re.search(
+                r"\b(chowk|circle|temple|mandir|school|hospital|mall|station)\b",
+                parts[-1],re.I
+            ):
+                address["landmark"]=parts[-1]
+                remaining=", ".join(parts[:-1])
     remaining=remaining.strip(" ,.:;।")
     if expected_field=="landmark":
         if remaining and not landmark and not suffix: address["landmark"]=remaining
