@@ -200,3 +200,25 @@ AI-generated suggestions and code were reviewed, tested and iteratively refined 
 
 The project was developed and submitted by the repository owner, who is responsible for the implementation, technical decisions and demonstrated results.
 
+
+## Reviewer Access
+
+**Live demo:** https://rescueflow-ckwr.onrender.com/
+
+The public demo provides an interactive customer delivery-recovery conversation. Reviewers can test multilingual responses, delivery preferences, confirmation handling and escalation.
+
+The operator console is intentionally protected using token-based authentication. Operator credentials are not published in this repository.
+
+The protected console demonstrates:
+- Shipment ingestion and recovery tracking
+- Human-in-the-loop escalation and takeover
+- Conversation monitoring
+- TMS-confirmed recovery actions
+- Recovery and cost metrics
+
+For evaluation without operator credentials, the API documentation is publicly available:
+
+https://rescueflow-ckwr.onrender.com/docs
+
+The demo uses sandbox data. Recovery actions represent TMS-confirmed requests, not verified physical deliveries.
+
