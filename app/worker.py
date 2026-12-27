@@ -50,6 +50,7 @@ async def maintenance(pool):
             log.warning("Recovery operation deferred")
 
 async def worker(pool):
+    log.warning("RESCUEFLOW WORKER STARTED")
     page = 1
     ticks = 0
 
