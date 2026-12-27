@@ -95,6 +95,23 @@ def understand(text, previous_language="en", pending_action=None, today=None):
     day=extract_date(s,today); slot=extract_slot(s)
     if day is not None or slot is not None or contains(s,("reschedule","deliver later","try again","come again","dobara","delivery later","दोबारा","फिर से","மறுபடியும்","delivery again","deliver again")):
         return Intent("reattempt",l,day,slot)
+
+    reattempt_phrases = (
+        "deliver my order again",
+        "deliver it again",
+        "try delivering again",
+        "try delivery again",
+        "attempt delivery again",
+        "please deliver again",
+        "another delivery attempt",
+        "redeliver my order",
+        "redeliver it",
+        "resend my order",
+    )
+
+    if contains(s, reattempt_phrases):
+        return Intent("reattempt", l, day, slot)
+
     return result(semantic_intent(s))
 
 def extract_address(text, existing=None, expected_field=None):
