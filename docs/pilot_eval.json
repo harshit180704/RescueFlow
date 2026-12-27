@@ -1,0 +1,75 @@
+{
+  "cases": 300,
+  "answered": 279,
+  "action_correct": 276,
+  "exact_correct": 276,
+  "no_reply_cases": 21,
+  "no_reply_policy_correct": 21,
+  "action_accuracy": 0.9892,
+  "exact_accuracy": 0.9892,
+  "by_language": {
+    "en": {
+      "total": 89,
+      "action_correct": 88,
+      "exact_correct": 88
+    },
+    "hinglish": {
+      "total": 84,
+      "action_correct": 82,
+      "exact_correct": 82
+    },
+    "hi": {
+      "total": 59,
+      "action_correct": 59,
+      "exact_correct": 59
+    },
+    "ta": {
+      "total": 47,
+      "action_correct": 47,
+      "exact_correct": 47
+    }
+  },
+  "by_action": {
+    "address_update": {
+      "total": 55,
+      "action_correct": 55,
+      "exact_correct": 55
+    },
+    "reattempt": {
+      "total": 97,
+      "action_correct": 97,
+      "exact_correct": 97
+    },
+    "rto": {
+      "total": 26,
+      "action_correct": 26,
+      "exact_correct": 26
+    },
+    "opt_out": {
+      "total": 15,
+      "action_correct": 14,
+      "exact_correct": 14
+    },
+    "close_politely": {
+      "total": 20,
+      "action_correct": 19,
+      "exact_correct": 19
+    },
+    "prepaid": {
+      "total": 31,
+      "action_correct": 31,
+      "exact_correct": 31
+    },
+    "redirect": {
+      "total": 18,
+      "action_correct": 17,
+      "exact_correct": 17
+    },
+    "no_promise": {
+      "total": 17,
+      "action_correct": 17,
+      "exact_correct": 17
+    }
+  },
+  "notes": "Offline policy evaluation; TMS pincode fixture; no-reply cases measured separately by simulated clock; not live delivery outcomes."
+}

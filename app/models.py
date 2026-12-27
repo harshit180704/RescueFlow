@@ -121,6 +121,8 @@ class Conversation(Base):
         LargeBinary
     )
 
+    encrypted_tms_key: Mapped[bytes | None] = mapped_column(LargeBinary)
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

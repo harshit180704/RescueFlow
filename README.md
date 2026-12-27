@@ -1,22 +1,128 @@
-# RescueFlow AI
+# RescueFlow
 
-Round 2 FDE challenge — Dellivery NDR rescue. This starter contains milestone 1 (discovery and TMS transport), **not the finished submission**.
+RescueFlow is a five-day pilot for Dellivery's non-delivery report (NDR) desk.
+It polls the sandbox TMS, creates multilingual customer conversations in a
+WhatsApp-style web chat, obtains explicit consent for structured recovery
+actions, writes those actions back with a durable idempotency key, and exposes
+an operations queue, conversation timeline and human takeover.
 
-## Windows PowerShell
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+## Secure local setup (GitHub Codespaces / Linux)
+
+From the repository root:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.txt
+python -m scripts.bootstrap --tenant --public-demo
+docker compose up -d db
+docker compose exec db pg_isready -U rescueflow -d rescueflow
+alembic upgrade head
+RUN_DB_TESTS=1 python -m pytest -q
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log
+```
+
+The bootstrap creates a fresh local `.env`, with a new sandbox tenant,
+encryption key and DB password. It will not overwrite an existing file. If
+tenant registration fails, generate the environment without `--tenant`, then
+put a new sandbox key in `TMS_API_KEY` privately. For an existing database,
+preserve the existing encryption and HMAC secrets. Never commit `.env`.
+Wait until the database is ready before migrating. If Docker is unavailable,
+use a hosted PostgreSQL DB and replace `DATABASE_URL`; Docker is not required
+for the app itself. Forward port 8000 in Codespaces for development.
+
+Windows PowerShell: use `py -3.12 -m venv .venv`,
+`.\.venv\Scripts\Activate.ps1`, and `$env:RUN_DB_TESTS="1"` before pytest.
+The development database is mapped to host port 5435.
+
+## Demo
+
+Open the root URL, wait for the first page of NDRs to arrive (polling every
+8 seconds), select a shipment, then open its customer chat. Try a reschedule
+for an available date (today through three days ahead, no Sundays), e.g.
+"Tomorrow morning" followed by "Yes" if tomorrow is valid. Inspect the
+operation and timeline in Ops. Address correction requires the house number,
+complete address, landmark and a valid serviceable pincode. Try a prepaid
+switch (no payment is collected), refusal followed by confirmation, or STOP.
+The public demo shows synthetic data only; do not connect a production tenant.
+
+## Automated evaluation hooks
+
+Set `ENABLE_EVAL_HOOKS=true` to expose these exact test routes.
+
+- `POST /api/eval/conversations` accepts `{"awb":"...","tms_api_key":"..."}`,
+  reads that tenant's TMS NDR and returns `{"conversation_id":"...","messages":[{"text":"..."}]}`.
+- `POST /api/eval/conversations/{id}/messages` accepts `{"text":"..."}`
+  and returns `{"messages":[{"text":"..."}]}` after the write-back attempt
+  if one was confirmed. A success response from the agent is sent only after
+  the TMS acknowledges the operation. Repeated confirmation never creates
+  a new resolution operation.
+
+The demo and test tenants are isolated by their hashed key. Eval hooks use
+their own encrypted tenant credentials, not the public demo key. They are
+disabled by default when the flag is absent.
+
+## Evaluation and testing
+
+```bash
 python -m pytest -q
-Copy-Item .env.example .env
+RUN_DB_TESTS=1 python -m pytest -q
+python -m scripts.evaluate /path/to/sample_conversations.jsonl
 ```
 
-Create a sandbox tenant using `POST https://d2fx6o52qv8n2b.cloudfront.net/v1/sandbox/tenants` with JSON `{"name":"rescueflow-dev"}`. Inspect the response locally and place the returned key in `.env` as `TMS_API_KEY`. Never share the key or raw customer records. Probe the response schema without printing values:
+Keep the original pilot pack outside Git. The offline harness reports
+action accuracy and exact fields for the 279 conversations with customer
+messages, plus a simulated reminder/handoff policy for the 21 no-reply cases.
+The local rules were tuned using the pilot set, so the scores are **not
+held-out generalization estimates**. The pincode serviceability responses
+are fixtures in this offline test; the live agent queries TMS.
 
-```powershell
-python -m scripts.smoke_tms
-```
+See [pilot evaluation output](docs/pilot_eval.json). Metrics in the console:
+contacted = outreach created, resolved = TMS confirmed resolution,
+rescued = confirmed recovery action (not physical delivery), average
+resolution duration = time from conversation creation to confirmed action.
+Estimated message cost is an adjustable assumption (default ₹0.25/message);
+estimated cost per rescue divides by confirmed recovery actions. The ₹175
+per recovery cost-avoidance estimate is hypothetical, not realized savings.
 
-Keep the original pilot pack outside Git. The mock tests simulate API behavior; they do not verify live TMS response schemas, exact serviceability fields or server-side deduplication. The operation ledger, API hooks, agent, polling, reminders, UI, deployment and evaluation harness remain to be implemented. The existing client is designed for one process; distributed limits require additional coordination.
+## Deployment
+
+Use any Docker-based web hosting provider with persistent hosted PostgreSQL.
+Connect this GitHub repository as a Docker web service, and set:
+- `DATABASE_URL` (provider's PostgreSQL URL, with a suitable SSL setting)
+- `PII_HASH_KEY`, `DATA_ENCRYPTION_KEY` (stable secrets)
+- `TMS_API_KEY` (fresh synthetic sandbox tenant)
+- `ENABLE_EVAL_HOOKS=true`, `ENABLE_WORKER=true`, `ENABLE_POLLING=true`
+- `PUBLIC_DEMO=true` only for a synthetic public pilot;
+  otherwise keep false and set `OPS_ACCESS_TOKEN`.
+- Optional: `PORT`, `POLL_SECONDS`, `REMINDER_SECONDS`,
+  `HANDOFF_SECONDS`, `ESTIMATED_MESSAGE_COST_INR`.
+
+The Dockerfile runs migrations before starting Uvicorn, binding to the
+provider's PORT. One process/replica only. Set the health check to `/health`.
+Pick a service that will remain active through the submission's required
+date. A temporary Codespaces preview is **not** a permanent deployment.
+
+## Brand controls
+
+`BRAND_CONFIG_JSON` is an optional environment JSON object keyed by brand.
+Example: `{"Example":{"actions":["reattempt","address_update"],"languages":["en","hi"],"tone":"formal"}}`.
+Unknown brands use all four supported languages and standard allowed actions.
+STOP and safety constraints always apply.
+
+## Design trade-offs and limitations
+
+The system uses local multilingual intent rules and a character-trigram
+similarity fallback rather than a remote generative LLM. It keeps PII and
+keys out of third-party prompts altogether, costs no model tokens, and
+supports Hindi and Tamil script. Novel language may need clarification.
+No live outbound WhatsApp, voice calls, production payment collection,
+distributed workers or webhook integration; polling and a web chat are the
+chosen pilot path. The demonstration uses conversation UUIDs as bearer links;
+a real rollout would require authenticated customer links, proven channel
+consent, RBAC, retention and monitoring. A real TMS smoke test and a
+deployed end-to-end run with a fresh sandbox tenant are still required.
+No automatic correction of a confirmed wrong reschedule: hand off and
+reconcile with the carrier/TMS before permitting a new operation.
 
 See [discovery](docs/discovery.md) and [architecture](ARCHITECTURE.md).

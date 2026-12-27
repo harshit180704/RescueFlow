@@ -5,7 +5,7 @@ from logging.config import fileConfig
 
 from alembic import context
 
-from app.database import Base, engine
+from app.database import Base, engine, DATABASE_URL
 from app import models
 
 config = context.config
@@ -18,7 +18,7 @@ target_metadata = Base.metadata
 
 def run_migrations_offline():
     context.configure(
-        url=os.environ["DATABASE_URL"],
+        url=DATABASE_URL,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},

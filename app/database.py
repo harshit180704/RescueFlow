@@ -10,9 +10,23 @@ from sqlalchemy.orm import DeclarativeBase
 load_dotenv()
 
 DATABASE_URL = os.environ["DATABASE_URL"]
+# Hosted PostgreSQL URLs often omit the async driver.
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+asyncpg://", 1)
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+asyncpg://", 1)
+from sqlalchemy.engine import make_url
+url = make_url(DATABASE_URL)
+connect_args = {}
+if "sslmode" in url.query:
+    mode = url.query["sslmode"]
+    url = url.difference_update_query(["sslmode"])
+    connect_args["ssl"] = mode
+
 
 engine = create_async_engine(
-    DATABASE_URL,
+    url,
+    connect_args=connect_args,
     pool_pre_ping=True,
     pool_size=5,
     max_overflow=10,

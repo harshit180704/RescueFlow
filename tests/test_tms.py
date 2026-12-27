@@ -86,7 +86,7 @@ async def test_write_exhaustion_is_uncertain():
 
 
 async def test_write_requires_stable_id():
-    async with httpx.AsyncClient(base_url="https://test.invalid") as http:
+    async with httpx.AsyncClient(base_url="https://test.invalid", trust_env=False) as http:
         with pytest.raises(ValueError):
             await make_client(http).request("POST", "/v1/shipments/A/rto")
 
@@ -115,7 +115,7 @@ async def test_rate_limit_and_tenant_isolation():
     limiter = SlidingWindowLimiter(limit=2, window=0.025)
     await asyncio.gather(limiter.acquire(), limiter.acquire(), limiter.acquire())
     assert len(limiter.starts) <= 2
-    async with httpx.AsyncClient() as http:
+    async with httpx.AsyncClient(trust_env=False) as http:
         pool = TMSClientPool(http)
         assert pool.for_key("A").limiter is pool.for_key("A").limiter
         assert pool.for_key("A").limiter is not pool.for_key("B").limiter
@@ -134,7 +134,7 @@ def test_good_slot_and_sunday():
 
 
 async def test_invalid_pincode_never_calls_api():
-    async with httpx.AsyncClient(base_url="https://test.invalid") as http:
+    async with httpx.AsyncClient(base_url="https://test.invalid", trust_env=False) as http:
         with pytest.raises(ValueError):
             await make_client(http).pincode("80001")
 
