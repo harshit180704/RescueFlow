@@ -10,6 +10,7 @@ from app.privacy import decrypt_payload
 from app.executor import execute_operation
 from app.agent.inactivity import inactivity_action
 from app.agent.orchestrator import start_from_event, is_opted_out, send_reply, timeline, acknowledge_outcome
+import traceback
 
 log=logging.getLogger("rescueflow.worker")
 def seconds(name,default):
@@ -75,9 +76,13 @@ async def worker(pool):
                     try:
                         await start_from_event(event, key)
                     except Exception as exc:
-                        log.warning(
-                            "Shipment processing deferred: %s",
-                            type(exc).__name__,
+                        log.error(
+                            "Shipment processing failed: %s | "
+                            "Missing field: %s | Event keys: %s\n%s",
+                             type(exc).__name__,
+                             str(exc),
+                             list(event.keys()),
+                             traceback.format_exc(),
                         )
 
                 next_page = data.get("next_page")
