@@ -49,21 +49,68 @@ async def maintenance(pool):
             log.warning("Recovery operation deferred")
 
 async def worker(pool):
-    page=1; ticks=0
+    page = 1
+    ticks = 0
+
     while True:
-        key=os.getenv("TMS_API_KEY","").strip()
-        try:
-            if key and os.getenv("ENABLE_POLLING","true").lower()=="true":
-                data=await pool.for_key(key).ndr_page(page=page)
-                for event in data.get("data",[]):
-                    await start_from_event(event,key)
-                next_page=data.get("next_page")
-                page=next_page if isinstance(next_page,int) and next_page>page else 1
-            if ticks%3==0: await maintenance(pool)
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            # Intentionally log no request URL, payload, keys or exception detail.
-            log.warning("Background cycle deferred")
-        ticks+=1
-        await asyncio.sleep(seconds("POLL_SECONDS",8))
+        key = os.getenv("TMS_API_KEY", "").strip()
+
+        polling_enabled = (
+            os.getenv("ENABLE_POLLING", "true").lower() == "true"
+        )
+
+        if key and polling_enabled:
+            try:
+                data = await pool.for_key(key).ndr_page(page=page)
+
+                events = data.get("data", [])
+
+                log.info(
+                    "TMS polling succeeded: page=%s, events=%s",
+                    page,
+                    len(events),
+                )
+
+                for event in events:
+                    try:
+                        await start_from_event(event, key)
+                    except Exception as exc:
+                        log.warning(
+                            "Shipment processing deferred: %s",
+                            type(exc).__name__,
+                        )
+
+                next_page = data.get("next_page")
+
+                page = (
+                    next_page
+                    if isinstance(next_page, int) and next_page > page
+                    else 1
+                )
+
+            except asyncio.CancelledError:
+                raise
+
+            except Exception as exc:
+                log.warning(
+                    "TMS polling deferred: %s, status=%s",
+                    type(exc).__name__,
+                    getattr(exc, "status", None),
+                )
+
+        elif not key and ticks % 10 == 0:
+            log.warning("TMS polling disabled: API key not configured")
+
+        if ticks % 3 == 0:
+            try:
+                await maintenance(pool)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                log.warning(
+                    "Worker maintenance deferred: %s",
+                    type(exc).__name__,
+                )
+
+        ticks += 1
+        await asyncio.sleep(seconds("POLL_SECONDS", 8))
