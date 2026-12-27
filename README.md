@@ -1,5 +1,54 @@
 # RescueFlow
 
+## Live deployment
+
+- **Application:** [RescueFlow](https://rescueflow-ckwr.onrender.com)
+- **Operations dashboard:** [Ops Console](https://rescueflow-ckwr.onrender.com/ops)
+- **API documentation:** [Swagger UI](https://rescueflow-ckwr.onrender.com/docs)
+- **Infrastructure:** Render, Supabase PostgreSQL, Docker and FastAPI
+
+The operations dashboard requires an access token.
+The free hosting instance may experience a cold start.
+
+## Live sandbox results
+
+Snapshot recorded on December 27, 2026.
+
+| Metric | Result |
+|---|---:|
+| NDR shipments imported | 900 |
+| Customer outreach initiated | 900 |
+| TMS-confirmed recoveries | 2 |
+| Recovery rate | 0.2% |
+| Average resolution time | 24.8 minutes |
+| Potential freight avoided | INR 350 |
+| Estimated cost per recovery | INR 208.50 |
+| Automated tests | 55 passed, 2 skipped |
+
+The deployed sandbox successfully demonstrated complete
+delivery rescheduling through customer conversations,
+including date selection, slot selection, explicit
+confirmation and TMS write-back.
+
+These are sandbox results, not verified physical deliveries.
+Cost and savings figures are illustrative estimates.
+
+## Engineering highlights
+
+- Multilingual English, Hindi, Hinglish and Tamil support
+- Context-aware address and landmark extraction
+- TMS-backed pincode serviceability validation
+- Customer confirmation before operational write-back
+- Inbound message deduplication and operation idempotency
+- Persistent opt-outs and human operator takeover
+- Automated reminders and escalation
+- Encrypted conversation persistence
+- Live recovery analytics and operational timelines
+
+Database-dependent tests were skipped in the latest local
+test run because an isolated test database was unavailable.
+
+
 RescueFlow is a five-day pilot for Dellivery's non-delivery report (NDR) desk.
 It polls the sandbox TMS, creates multilingual customer conversations in a
 WhatsApp-style web chat, obtains explicit consent for structured recovery
