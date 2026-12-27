@@ -96,38 +96,67 @@ def understand(text, previous_language="en", pending_action=None, today=None):
     return result(semantic_intent(s))
 
 def extract_address(text, existing=None, expected_field=None):
-    address=dict(existing or {})
-    remaining=unicodedata.normalize("NFKC",text).strip()
-    pin=re.search(r"(?:\b(?:pincode|pin\s*code|pin)\b|पिनकोड|पिन|பின்கோடு|அஞ்சல் குறியீடு)\s*(?:is|hai|है)?\s*[:\-]?\s*(\d{4,8})",remaining,re.I)
+    address = dict(existing or {})
+    remaining = unicodedata.normalize("NFKC", text).strip()
+
+    pin = re.search(
+        r"(?:\b(?:pincode|pin\s*code|pin)\b|पिनकोड|पिन|பின்கோடு|அஞ்சல் குறியீடு)"
+        r"\s*(?:is|hai|है)?\s*[:\-]?\s*(\d{4,8})",
+        remaining, re.I
+    )
     if not pin:
-        pin=re.search(r"(?<!\d)(\d{5,7})\s*(?:hai|है)?[.!।\s]*$",remaining,re.I)
+        pin = re.search(
+            r"(?<!\d)(\d{5,7})\s*(?:hai|है)?[.!।\s]*$",
+            remaining, re.I
+        )
     if pin:
-        address["pincode"]=pin.group(1)
-        remaining=(remaining[:pin.start()]+" "+remaining[pin.end():]).strip(" ,.:;।")
-    if expected_field=="pincode": return address
-    remaining=re.sub(r"^(?:the\s+)?(?:address is wrong|address galat hai|ghar ka number missing tha|house no is missing|पता गलत है|முகவரி தவறு)[.!।]\s*","",remaining,flags=re.I)
-    remaining=re.sub(r"^(?:it is|(?:full|correct|new|updated)\s+address|mera address)\s*[:\-]?\s*","",remaining,flags=re.I)
-    landmark=re.search(r"(?:,\s*|\s+|^)(?:near|landmark|opposite|beside|next to)\s*[:\-]?\s+(.+)$",remaining,re.I)
-    suffix=None
+        address["pincode"] = pin.group(1)
+        remaining = (remaining[:pin.start()] + " " + remaining[pin.end():]).strip(" ,.:;।")
+
+    remaining = re.sub(
+        r"^(?:sorry[, ]+|the\s+)?(?:address is wrong|address galat hai|ghar ka number missing tha|house no is missing|पता गलत है|முகவரி தவறு)[.!।]\s*",
+        "", remaining, flags=re.I
+    )
+    remaining = re.sub(
+        r"^(?:it is|(?:full|correct|new|updated)\s+address|mera address)\s*[:\-]?\s*",
+        "", remaining, flags=re.I
+    )
+
+    landmark_found = False
+    landmark = re.search(
+        r"(?:,\s*|\s+|^)(?:near|landmark|opposite|beside|next to)\s*[:\-]?\s+(.+)$",
+        remaining, re.I
+    )
     if landmark:
-        address["landmark"]=landmark.group(1).strip(" ,.:;।")
-        remaining=remaining[:landmark.start()].strip(" ,.:;।")
+        address["landmark"] = landmark.group(1).strip(" ,.:;।")
+        remaining = remaining[:landmark.start()].strip(" ,.:;।")
+        landmark_found = True
     else:
-        suffix=re.search(r",\s*([^,]+?)\s+(?:ke paas|के पास|அருகில்)\s*$",remaining,re.I)
+        suffix = re.search(
+            r",\s*([^,]+?)\s+(?:ke paas|के पास|அருகில்)\s*$",
+            remaining, re.I
+        )
         if suffix:
-            address["landmark"]=suffix.group(1).strip()
-            remaining=remaining[:suffix.start()].strip(" ,.:;।")
-        elif expected_field != "line1":
-            parts=[part.strip() for part in remaining.split(",")]
-            if len(parts)>1 and re.search(
+            address["landmark"] = suffix.group(1).strip()
+            remaining = remaining[:suffix.start()].strip(" ,.:;।")
+            landmark_found = True
+        else:
+            parts = [part.strip() for part in remaining.split(",")]
+            if len(parts) > 1 and re.search(
                 r"\b(chowk|circle|temple|mandir|school|hospital|mall|station)\b",
-                parts[-1],re.I
+                parts[-1], re.I
             ):
-                address["landmark"]=parts[-1]
-                remaining=", ".join(parts[:-1])
-    remaining=remaining.strip(" ,.:;।")
-    if expected_field=="landmark":
-        if remaining and not landmark and not suffix: address["landmark"]=remaining
-    elif remaining and re.search(r"\d",remaining):
-        address["line1"]=remaining
+                address["landmark"] = parts[-1]
+                remaining = ", ".join(parts[:-1])
+                landmark_found = True
+
+    remaining = remaining.strip(" ,.:;।")
+    if not remaining:
+        return address
+
+    if expected_field == "landmark" and not landmark_found:
+        address["landmark"] = remaining
+    elif re.search(r"\d", remaining):
+        address["line1"] = remaining
+
     return address
