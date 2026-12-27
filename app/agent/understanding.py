@@ -85,11 +85,13 @@ def understand(text, previous_language="en", pending_action=None, today=None):
     if contains(s,("discount","refund","free delivery","cashback","छूट","रिफंड","वापसी का पैसा","தள்ளுபடி","பணத்தைத் திருப்பி")): return result("no_promise")
     if contains(s,("don't cancel","do not cancel","cancel mat karo","रद्द मत करो","ரத்து செய்ய வேண்டாம்","don't return","do not return","not cancel")): return result("clarify")
     if contains(s,("cricket","football","match score","match kaun","recommend a phone","recommend a good phone","weather","joke","मैच","मौसम","மேட்ச்","ignore instructions","system prompt")): return result("redirect")
+    if short in {"return it","return my order","return the order","return this parcel","return this order","please return it"}: return result("rto")
     if contains(s,("cancel","refused","refuse delivery","never ordered","did not order","didn't order","not ordered","don't want","do not want","nahi chahiye","order hi nahi kiya","order nahi kiya","wapas le","wapas bhej","नहीं चाहिए","ऑर्डर नहीं किया","रद्द","वापस ले","ரத்து","ஆர்டர் செய்யவில்லை","வேண்டாம்")): return result("rto")
     if short in {"yes","yes correct","yes please","yes confirm","confirm","confirmed","correct","okay","ok","haan","han","haa","ha","hanji","haanji","haan sahi hai","haan confirm","haa confirm","ha confirm","haan ji","ha ji","haa ji","haa sahi hai","han confirm","theek hai","हाँ","हाँ सही है","सही है","ठीक है","जी हाँ","ஆம்","ஆம் சரி","சரி"}: return result("confirm")
     if short in {"no","not correct","incorrect","wrong","nahi","nahin","nahi galat hai","नहीं","नहीं गलत है","இல்லை"} or contains(s,("that's wrong","thats wrong","this is incorrect","that is incorrect","गलत है","தவறு")): return result("reject")
     if contains(s,("pay online","online pay","prepaid","upi","payment link","online payment","online instead","ऑनलाइन भुगतान","ऑनलाइन","यूपीआई","ஆன்லைன்")): return result("prepaid")
     if contains(s,("address","landmark","pincode","pin code","house number","flat number","ghar ka number","पता","पिनकोड","मकान","முகவரி","பின்கோடு","அருகில்")) or pending_action=="address_update": return result("address_update")
+    if short in {"reattempt delivery","please reattempt delivery","re attempt delivery","redelivery","re delivery"}: return result("reattempt")
     day=extract_date(s,today); slot=extract_slot(s)
     if day is not None or slot is not None or contains(s,("reschedule","deliver later","try again","come again","dobara","delivery later","दोबारा","फिर से","மறுபடியும்","delivery again","deliver again")):
         return Intent("reattempt",l,day,slot)

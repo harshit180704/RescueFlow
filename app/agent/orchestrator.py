@@ -19,8 +19,11 @@ from app.config import choose_language, brand_policy
 def timeline(session,conversation,event_type,source="system"):
     session.add(TimelineEvent(conversation_id=conversation.id,event_type=event_type,source=source))
 
-def save_message(session,conversation,sender,text):
-    session.add(Message(conversation_id=conversation.id,sender=sender,encrypted_content=encrypt_payload({"text":text})))
+def save_message(session,conversation,sender,text,message_id=None):
+    payload={"text":text}
+    if message_id is not None:
+        payload["message_id"]=str(message_id)
+    session.add(Message(conversation_id=conversation.id,sender=sender,encrypted_content=encrypt_payload(payload)))
 
 def send_reply(session,conversation,text):
     save_message(session,conversation,"agent",text)
@@ -106,7 +109,7 @@ async def acknowledge_outcome(conversation_id,outcome):
         timeline(session,cv,"resolution_acknowledged")
         return send_reply(session,cv,text)
 
-async def process_message(conversation_id,text,pool):
+async def process_message(conversation_id,text,pool,message_id=None):
     op_id=None; stop_response=None
     async with AsyncSessionLocal.begin() as session:
         cv=await session.scalar(select(Conversation).where(Conversation.id==conversation_id).with_for_update())
@@ -116,7 +119,16 @@ async def process_message(conversation_id,text,pool):
         if not cv.encrypted_tms_key: raise ValueError("Conversation credentials unavailable")
         key=decrypt_payload(cv.encrypted_tms_key)["api_key"]
         if tenant_fingerprint(key)!=ndr.tenant_id: raise ValueError("Tenant mismatch")
-        save_message(session,cv,"customer",text)
+        if message_id is not None:
+            previous=(await session.scalars(
+                select(Message.encrypted_content).where(
+                    Message.conversation_id==cv.id,
+                    Message.sender=="customer"
+                )
+            )).all()
+            if any(decrypt_payload(item).get("message_id")==str(message_id) for item in previous):
+                return []
+        save_message(session,cv,"customer",text,message_id=message_id)
         cv.last_customer_at=datetime.now(timezone.utc);timeline(session,cv,"customer_replied","customer")
         intent=understand(text,cv.language,cv.pending_action)
         if intent.kind=="opt_out":

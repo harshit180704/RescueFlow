@@ -42,6 +42,7 @@ class StartRequest(BaseModel):
     tms_api_key:SecretStr
 class ChatRequest(BaseModel):
     text:str=Field(min_length=1,max_length=3000)
+    message_id:UUID|None=None
 class TakeoverRequest(BaseModel):
     enabled:bool
 class OpsStartRequest(BaseModel):
@@ -95,7 +96,7 @@ async def eval_start(body:StartRequest,request:Request):
 @app.post("/api/eval/conversations/{conversation_id}/messages")
 async def eval_message(conversation_id:UUID,body:ChatRequest,request:Request):
     require_eval()
-    return {"messages":await process_message(conversation_id,body.text,request.app.state.tms_pool)}
+    return {"messages":await process_message(conversation_id,body.text,request.app.state.tms_pool,message_id=body.message_id)}
 
 async def chat_record(session,conversation_id,tenant=None,lock=False):
     q=select(Conversation,NDREvent).join(NDREvent,Conversation.ndr_event_id==NDREvent.id).where(Conversation.id==conversation_id)
@@ -127,7 +128,7 @@ async def chat(conversation_id:UUID):
 
 @app.post("/api/chat/{conversation_id}/messages")
 async def chat_message(conversation_id:UUID,body:ChatRequest,request:Request):
-    return {"messages":await process_message(conversation_id,body.text,request.app.state.tms_pool)}
+    return {"messages":await process_message(conversation_id,body.text,request.app.state.tms_pool,message_id=body.message_id)}
 
 @app.get("/api/ops/shipments")
 async def shipments(q:str="",brand:str="",reason:str="",status:str="",page:int=Query(1,ge=1),limit:int=Query(50,ge=1,le=100),key:str=Depends(ops_key)):

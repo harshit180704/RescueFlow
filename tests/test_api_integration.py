@@ -106,3 +106,42 @@ async def test_confirm_other_actions(sandbox,text,path):
     await send(client,cv,text);assert calls==[]
     await send(client,cv,"Yes")
     assert len(effects)==1 and calls[0][0].endswith(path)
+
+
+async def test_duplicate_inbound_message(sandbox):
+    import asyncio
+    client,key,awb,event,calls,effects=sandbox
+    cv=await start(client,key,awb)
+    body={"text":"return it","message_id":str(uuid4())}
+    url=f"/api/eval/conversations/{cv}/messages"
+
+    responses=await asyncio.gather(
+        client.post(url,json=body),
+        client.post(url,json=body)
+    )
+
+    assert all(r.status_code==200 for r in responses)
+    chat=(await client.get(f"/api/chat/{cv}")).json()
+    assert sum(m["sender"]=="customer" for m in chat["messages"])==1
+    assert calls==[]
+
+
+async def test_opt_out_persists_across_shipments(sandbox):
+    from app.agent.orchestrator import start_from_event
+    client,key,awb,event,calls,effects=sandbox
+    cv=await start(client,key,awb)
+    await send(client,cv,"STOP")
+
+    next_event=dict(event)
+    next_event["ndr_id"]+="-next"
+    next_event["awb"]+="-next"
+
+    result=await start_from_event(next_event,key)
+    assert result["messages"]==[]
+    assert result["conversation_id"]!=cv
+
+    chat=(await client.get(
+        f"/api/chat/{result['conversation_id']}"
+    )).json()
+    assert chat["opted_out"] is True
+    assert chat["messages"]==[]
