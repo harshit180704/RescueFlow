@@ -33,6 +33,13 @@ async def decide(text, *, language="en", status="awaiting_reply", action=None, d
     if kind=="redirect":
         return answer("redirect",outcome="redirect")
     if kind=="reject":
+        if action=="address_update" and status=="awaiting_confirmation":
+            draft["_expected"]="line1"
+            return answer("ask_address",state="collecting_details",act=action,data=draft)
+        if action=="reattempt" and status=="awaiting_confirmation":
+            draft.pop("date",None)
+            draft.pop("slot",None)
+            return answer("ask_date",state="collecting_details",act=action,data=draft)
         return answer("clarify")
     if kind=="confirm":
         if status=="awaiting_confirmation" and action:
