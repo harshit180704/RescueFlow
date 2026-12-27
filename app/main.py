@@ -201,5 +201,42 @@ async def operator_message(conversation_id:UUID,body:ChatRequest,key:str=Depends
         return {"status":"sent"}
 
 @app.get("/",include_in_schema=False)
-async def home():
-    return FileResponse(Path(__file__).parent/"static"/"index.html")
+async def home(request:Request):
+    page = "index.html" if request.query_params.get("cid") or request.query_params.get("ops")=="1" else "demo.html"
+    return FileResponse(Path(__file__).parent/"static"/page)
+
+@app.get("/api/demo/metrics")
+async def demo_metrics():
+    key=os.getenv("TMS_API_KEY","").strip()
+    if not key:
+        raise HTTPException(503,"Sandbox unavailable")
+    return await metrics(key=key)
+
+class DemoMessage(BaseModel):
+    text:str=Field(min_length=1,max_length=3000)
+    status:str="awaiting_reply"
+    action:str|None=None
+    draft:dict[str,str]=Field(default_factory=dict)
+    language:str="en"
+    reason:str="CUSTOMER_NOT_REACHABLE"
+
+@app.post("/api/demo/message")
+async def demo_message(body:DemoMessage):
+    from app.agent.decision import decide
+
+    async def check_pin(pin):
+        return {"valid":True,"serviceable":True}
+
+    d=await decide(body.text,language=body.language,status=body.status,
+        action=body.action,draft=body.draft,reason=body.reason,
+        city="Delhi",check_pin=check_pin)
+
+    if d.execute:
+        return {"text":"Demo completed: "+str(d.action)+
+        " confirmed. No live shipment was modified.",
+        "status":"opted_out" if d.action=="opt_out" else "resolved",
+        "action":None,"draft":{},"language":d.language}
+
+    return {"text":d.text,"status":d.status,"action":d.action,
+        "draft":d.payload,"language":d.language}
+
