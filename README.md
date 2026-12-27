@@ -175,3 +175,28 @@ No automatic correction of a confirmed wrong reschedule: hand off and
 reconcile with the carrier/TMS before permitting a new operation.
 
 See [discovery](docs/discovery.md) and [architecture](ARCHITECTURE.md).
+
+
+## AI Usage Log
+
+AI tools were used as development assistants throughout this project.
+
+| Tool | Purpose |
+|---|---|
+| ChatGPT | Architecture planning, FastAPI implementation assistance, multilingual intent handling, debugging and test generation |
+| ChatGPT | PostgreSQL integration, TMS workflow debugging, deployment troubleshooting and documentation |
+
+### How AI was used
+
+- Brainstorming the delivery recovery architecture and state-machine design.
+- Assisting with Python, FastAPI, PostgreSQL and frontend implementation.
+- Generating and refining multilingual customer conversation handling.
+- Debugging deployment, database migrations and integration issues.
+- Assisting with automated tests, regression fixes and documentation.
+
+### Validation and responsibility
+
+AI-generated suggestions and code were reviewed, tested and iteratively refined during development. Automated tests and live sandbox workflows were used to validate implemented functionality.
+
+The project was developed and submitted by the repository owner, who is responsible for the implementation, technical decisions and demonstrated results.
+
